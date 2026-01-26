@@ -565,12 +565,15 @@
   }
 
   // Handle Enter key
-  function handleKeyDown(event) {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      send();
-    }
+function handleKeyDown(event) {
+  // ✅ 日本語変換中（IME）は何もしない
+  if (event.isComposing) return;
+
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    send();
   }
+}
 
   // Quick message
   function sendQuickMessage(text) {
