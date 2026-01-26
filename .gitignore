@@ -1,6 +1,11 @@
+# dependencies
 node_modules/
+
+# env
 .env
+
+# macOS
 .DS_Store
-.ne
-# Local Netlify folder
+
+# Netlify local folder
 .netlify
