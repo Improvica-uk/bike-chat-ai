@@ -2,81 +2,756 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <title>Bike Chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tokyobike コンシェルジュ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --primary: #2C2C2C;
+      --secondary: #5C5C5C;
+      --accent: #C4A77D;
+      --accent-hover: #B89968;
+      --bg-main: #FAFAF8;
+      --bg-chat: #FFFFFF;
+      --bg-user: #F5F3EF;
+      --bg-ai: #FFFFFF;
+      --border: #E8E6E1;
+      --text-primary: #2C2C2C;
+      --text-secondary: #6B6B6B;
+      --shadow: rgba(0, 0, 0, 0.04);
+      --shadow-hover: rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial;
-      background: #f7f7f7;
+      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.7;
+      font-weight: 300;
     }
-    #chat {
-      max-width: 420px;
-      margin: 40px auto;
-      background: #fff;
-      border: 1px solid #ddd;
-      padding: 16px;
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-chat);
+      box-shadow: 0 0 60px var(--shadow);
     }
-    .msg {
-      margin: 8px 0;
+
+    /* Header */
+    .header {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-chat);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    .header-logo {
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-logo svg {
+      width: 18px;
+      height: 18px;
+      fill: white;
+    }
+
+    .header-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      letter-spacing: 0.3px;
+      padding-left: 46px;
+    }
+
+    /* Chat Area */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      flex-direction: row-reverse;
+    }
+
+    .message-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-size: 14px;
+    }
+
+    .message.ai .message-avatar {
+      background: linear-gradient(135deg, var(--primary) 0%, #4A4A4A 100%);
+      color: white;
+    }
+
+    .message.user .message-avatar {
+      background: var(--accent);
+      color: white;
+    }
+
+    .message-content {
+      max-width: 80%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .message-bubble {
+      padding: 14px 18px;
+      border-radius: 20px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .message.ai .message-bubble {
+      background: var(--bg-ai);
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 20px 4px;
+    }
+
+    .message.user .message-bubble {
+      background: var(--bg-user);
+      border-radius: 20px 20px 4px 20px;
+    }
+
+    /* Product Cards */
+    .product-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .product-card {
+      background: var(--bg-chat);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .product-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 20px var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+
+    .product-image {
+      width: 72px;
+      height: 72px;
+      background: var(--bg-main);
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .product-image svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--secondary);
+    }
+
+    .product-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .product-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .product-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
       line-height: 1.5;
     }
-    .user {
-      text-align: right;
+
+    .product-price {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-top: 2px;
     }
-    .ai {
-      text-align: left;
-      color: #333;
+
+    .product-tag {
+      display: inline-block;
+      padding: 3px 8px;
+      background: var(--bg-user);
+      border-radius: 4px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 4px;
     }
-    input {
-      width: calc(100% - 60px);
-      padding: 8px;
+
+    /* Quick Actions */
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 20px 16px;
+    }
+
+    .quick-btn {
+      padding: 10px 16px;
+      background: var(--bg-chat);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .quick-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(196, 167, 125, 0.05);
+    }
+
+    /* Input Area */
+    .input-area {
+      padding: 16px 20px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-chat);
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .input-field {
+      flex: 1;
+      position: relative;
+    }
+
+    .input-field textarea {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
       font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      transition: all 0.2s ease;
+      min-height: 48px;
+      max-height: 120px;
+      line-height: 1.5;
+      background: var(--bg-main);
     }
-    button {
-      padding: 8px 12px;
-      font-size: 14px;
+
+    .input-field textarea:focus {
+      border-color: var(--accent);
+      background: var(--bg-chat);
+    }
+
+    .input-field textarea::placeholder {
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+
+    .send-btn {
+      width: 48px;
+      height: 48px;
+      background: var(--primary);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover {
+      background: var(--accent);
+      transform: scale(1.05);
+    }
+
+    .send-btn:disabled {
+      background: var(--border);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .send-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: white;
+      transform: translateX(1px);
+    }
+
+    /* Typing Indicator */
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 8px 0;
+    }
+
+    .typing-indicator span {
+      width: 6px;
+      height: 6px;
+      background: var(--secondary);
+      border-radius: 50%;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* Scrollbar */
+    .chat-area::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chat-area::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* Footer */
+    .footer-note {
+      text-align: center;
+      padding: 12px 20px 16px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-note a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 560px) {
+      .container {
+        max-width: 100%;
+      }
+      
+      .header {
+        padding: 20px 16px;
+      }
+      
+      .chat-area {
+        padding: 20px 16px;
+      }
+      
+      .quick-actions {
+        padding: 0 16px 12px;
+      }
+      
+      .input-area {
+        padding: 12px 16px 20px;
+      }
     }
   </style>
 </head>
 <body>
 
-<div id="chat">
-  <div class="msg ai">
-    こんにちは。tokyobike カスタマーサポートです。<br>
-    サイズ選びや商品についてのご相談があれば、お気軽にお聞かせください。
+<div class="container">
+  <header class="header">
+    <div class="header-brand">
+      <div class="header-logo">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="5" cy="17" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="19" cy="17" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M5 17L8 9L12 9L14 5L16 9L19 17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="header-title">tokyobike Concierge</h1>
+    </div>
+    <p class="header-subtitle">あなたに合った自転車選びをお手伝いします</p>
+  </header>
+
+  <div class="chat-area" id="chatArea">
+    <div class="message ai">
+      <div class="message-avatar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="19" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M5 17L8 10L12 10L14 6L16 10L19 17" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="message-content">
+        <div class="message-bubble">
+          こんにちは、tokyobike コンシェルジュです。<br><br>
+          サイズ選びや、あなたのライフスタイルに合った自転車探しのお手伝いをいたします。お気軽にご相談ください。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-actions" id="quickActions">
+    <button class="quick-btn" onclick="sendQuickMessage('身長165cmでおすすめの自転車は？')">
+      身長からサイズ選び
+    </button>
+    <button class="quick-btn" onclick="sendQuickMessage('通勤に使いたいのですが、おすすめはありますか？')">
+      通勤用を探す
+    </button>
+    <button class="quick-btn" onclick="sendQuickMessage('初めての自転車選びで迷っています')">
+      初めての方へ
+    </button>
+    <button class="quick-btn" onclick="sendQuickMessage('各モデルの違いを教えてください')">
+      モデル比較
+    </button>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrapper">
+      <div class="input-field">
+        <textarea 
+          id="inputField" 
+          placeholder="例：身長170cmで街乗りに使いたいです"
+          rows="1"
+          onkeydown="handleKeyDown(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="send()">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    詳細は<a href="https://tokyobike.com" target="_blank">公式サイト</a>または店舗にてご確認ください
   </div>
 </div>
 
-<div style="max-width:420px;margin:0 auto;">
-  <input id="input" placeholder="例：身長170cmで街乗りに使いたいです" />
-  <button onclick="send()">送信</button>
-</div>
-
 <script>
+  // 商品データベース
+  const products = {
+    "TOKYOBIKE MONO": {
+      name: "TOKYOBIKE MONO",
+      desc: "シンプルで軽快なシングルギア。街乗りの原点。",
+      price: "¥74,800",
+      tag: "シングルギア・26インチ",
+      sizes: ["S (150-165cm)", "M (160-175cm)", "L (170-185cm)"],
+      features: ["シングルギア", "26インチ", "クロモリフレーム"]
+    },
+    "TOKYOBIKE 26": {
+      name: "TOKYOBIKE 26",
+      desc: "6段変速で坂道も快適。定番のホリゾンタルスタイル。",
+      price: "¥92,400",
+      tag: "6段変速・26インチ",
+      sizes: ["S (155-170cm)", "M (165-180cm)", "L (175-190cm)"],
+      features: ["6段変速", "26インチ", "クロモリフレーム"]
+    },
+    "TOKYOBIKE BISOU": {
+      name: "TOKYOBIKE BISOU 26",
+      desc: "またぎやすいスタッガードフレーム。幅広い方に。",
+      price: "¥86,900",
+      tag: "6段変速・スタッガード",
+      sizes: ["S (145-160cm)", "M (155-170cm)"],
+      features: ["6段変速", "スタッガードフレーム", "またぎやすい"]
+    },
+    "TOKYOBIKE SPORT 9s": {
+      name: "TOKYOBIKE SPORT 9s",
+      desc: "9段変速でスポーティな走り。長距離にも。",
+      price: "¥94,600",
+      tag: "9段変速・スポーティ",
+      sizes: ["S (155-170cm)", "M (165-180cm)", "L (175-190cm)"],
+      features: ["9段変速", "スポーティ", "長距離向け"]
+    },
+    "TOKYOBIKE CS": {
+      name: "TOKYOBIKE CS",
+      desc: "クロスバイクスタイル。通勤通学に最適。",
+      price: "¥94,600",
+      tag: "7段変速・クロスバイク",
+      sizes: ["S (155-170cm)", "M (165-180cm)", "L (175-190cm)"],
+      features: ["7段変速", "クロスバイク", "通勤向け"]
+    },
+    "TOKYOBIKE CALIN": {
+      name: "TOKYOBIKE CALIN",
+      desc: "20インチの小径車。コンパクトで取り回しやすい。",
+      price: "¥82,500",
+      tag: "シングルギア・20インチ",
+      sizes: ["フリーサイズ (140-170cm)"],
+      features: ["シングルギア", "20インチ", "コンパクト"]
+    }
+  };
+
+  // DOM Elements
+  const chatArea = document.getElementById('chatArea');
+  const inputField = document.getElementById('inputField');
+  const sendBtn = document.getElementById('sendBtn');
+  const quickActions = document.getElementById('quickActions');
+
+  // Auto resize textarea
+  function autoResize(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+  }
+
+  // Handle Enter key
+  function handleKeyDown(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      send();
+    }
+  }
+
+  // Quick message
+  function sendQuickMessage(text) {
+    inputField.value = text;
+    send();
+  }
+
+  // Add message to chat
+  function addMessage(text, type, products = []) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${type}`;
+    
+    const avatar = type === 'ai' 
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="19" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M5 17L8 10L12 10L14 6L16 10L19 17" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        </svg>`
+      : '👤';
+    
+    let productCardsHTML = '';
+    if (products.length > 0) {
+      productCardsHTML = '<div class="product-cards">' + products.map(p => `
+        <div class="product-card" onclick="window.open('https://tokyobike.com/bikes/', '_blank')">
+          <div class="product-image">
+            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="10" cy="34" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="38" cy="34" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M10 34L16 18L24 18L28 10L32 18L38 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="product-info">
+            <div class="product-name">${p.name}</div>
+            <div class="product-desc">${p.desc}</div>
+            <div class="product-price">${p.price}</div>
+            <span class="product-tag">${p.tag}</span>
+          </div>
+        </div>
+      `).join('') + '</div>';
+    }
+    
+    messageDiv.innerHTML = `
+      <div class="message-avatar">${avatar}</div>
+      <div class="message-content">
+        <div class="message-bubble">${text.replace(/\n/g, '<br>')}</div>
+        ${productCardsHTML}
+      </div>
+    `;
+    
+    chatArea.appendChild(messageDiv);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  // Show typing indicator
+  function showTyping() {
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message ai';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.innerHTML = `
+      <div class="message-avatar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="19" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M5 17L8 10L12 10L14 6L16 10L19 17" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="message-content">
+        <div class="message-bubble">
+          <div class="typing-indicator">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    `;
+    chatArea.appendChild(typingDiv);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  // Hide typing indicator
+  function hideTyping() {
+    const typing = document.getElementById('typingIndicator');
+    if (typing) typing.remove();
+  }
+
+  // Extract recommended products from AI response
+  function extractRecommendedProducts(message, reply) {
+    const recommended = [];
+    const messageLower = message.toLowerCase();
+    const replyLower = reply.toLowerCase();
+    
+    // 身長に基づくレコメンド
+    const heightMatch = message.match(/(\d{3})cm/);
+    const height = heightMatch ? parseInt(heightMatch[1]) : null;
+    
+    // キーワードに基づくレコメンド
+    const isCommute = messageLower.includes('通勤') || messageLower.includes('通学') || replyLower.includes('通勤');
+    const isBeginner = messageLower.includes('初めて') || messageLower.includes('初心者') || replyLower.includes('初めて');
+    const isSporty = messageLower.includes('スポーティ') || messageLower.includes('長距離') || replyLower.includes('スポーティ');
+    const isCompact = messageLower.includes('コンパクト') || messageLower.includes('小さめ') || replyLower.includes('コンパクト');
+    const isSimple = messageLower.includes('シンプル') || messageLower.includes('変速なし') || replyLower.includes('シンプル');
+    const isFemale = messageLower.includes('女性') || messageLower.includes('またぎやすい') || replyLower.includes('またぎ');
+    
+    // レコメンドロジック
+    if (isCommute) {
+      recommended.push(products["TOKYOBIKE CS"]);
+      recommended.push(products["TOKYOBIKE 26"]);
+    } else if (isBeginner || isSimple) {
+      recommended.push(products["TOKYOBIKE MONO"]);
+      recommended.push(products["TOKYOBIKE BISOU"]);
+    } else if (isSporty) {
+      recommended.push(products["TOKYOBIKE SPORT 9s"]);
+      recommended.push(products["TOKYOBIKE CS"]);
+    } else if (isCompact) {
+      recommended.push(products["TOKYOBIKE CALIN"]);
+    } else if (isFemale) {
+      recommended.push(products["TOKYOBIKE BISOU"]);
+      recommended.push(products["TOKYOBIKE CALIN"]);
+    } else if (height) {
+      // 身長に基づくレコメンド
+      if (height < 160) {
+        recommended.push(products["TOKYOBIKE BISOU"]);
+        recommended.push(products["TOKYOBIKE CALIN"]);
+      } else if (height < 175) {
+        recommended.push(products["TOKYOBIKE 26"]);
+        recommended.push(products["TOKYOBIKE MONO"]);
+      } else {
+        recommended.push(products["TOKYOBIKE 26"]);
+        recommended.push(products["TOKYOBIKE SPORT 9s"]);
+      }
+    }
+    
+    // Reply内にモデル名が含まれている場合
+    for (const [key, product] of Object.entries(products)) {
+      if (replyLower.includes(key.toLowerCase()) && !recommended.includes(product)) {
+        recommended.push(product);
+      }
+    }
+    
+    return recommended.slice(0, 3); // 最大3つまで
+  }
+
+  // Send message
   async function send() {
-    const input = document.getElementById("input");
-    const text = input.value.trim();
+    const text = inputField.value.trim();
     if (!text) return;
 
-    addMessage(text, "user");
-    input.value = "";
+    // Hide quick actions after first message
+    quickActions.style.display = 'none';
 
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text })
-    });
+    addMessage(text, 'user');
+    inputField.value = '';
+    inputField.style.height = 'auto';
+    sendBtn.disabled = true;
+    
+    showTyping();
 
-    const data = await res.json();
-    addMessage(data.reply, "ai");
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+
+      const data = await res.json();
+      hideTyping();
+      
+      // Extract products to recommend
+      const recommendedProducts = extractRecommendedProducts(text, data.reply);
+      
+      addMessage(data.reply, 'ai', recommendedProducts);
+    } catch (err) {
+      hideTyping();
+      addMessage('申し訳ございません。接続に問題が発生しました。しばらくしてからもう一度お試しください。', 'ai');
+    }
+    
+    sendBtn.disabled = false;
+    inputField.focus();
   }
 
-  function addMessage(text, type) {
-    const div = document.createElement("div");
-    div.className = "msg " + type;
-    div.textContent = text;
-    document.getElementById("chat").appendChild(div);
-  }
+  // Initial focus
+  inputField.focus();
 </script>
 
 </body>
