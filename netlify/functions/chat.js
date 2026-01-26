@@ -2,64 +2,33 @@ const fs = require("fs");
 const path = require("path");
 const OpenAI = require("openai");
 
-// OpenAI client
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-// system prompt（Netlify / local 共通で安全）
-const systemPrompt = fs.readFileSync(
-  path.join(__dirname, "system.txt"),
-  "utf8"
-);
-
-// 共通ヘッダー（文字化け防止）
 const headers = {
   "Content-Type": "application/json; charset=utf-8",
   "Access-Control-Allow-Origin": "*",
 };
 
 exports.handler = async (event) => {
-  /* --------------------
-   * GET : 動作確認用
-   * -------------------- */
+  // GET: 生存確認
   if (event.httpMethod === "GET") {
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({
-        reply: "Function is alive ✅",
-      }),
+      body: JSON.stringify({ reply: "Function is alive ✅" }),
     };
   }
 
-  /* --------------------
-   * OPTIONS : CORS対応
-   * -------------------- */
-  if (event.httpMethod === "OPTIONS") {
-    return {
-      statusCode: 200,
-      headers,
-      body: "",
-    };
-  }
-
-  /* --------------------
-   * POST 以外は拒否
-   * -------------------- */
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
       headers,
-      body: JSON.stringify({
-        error: "Method not allowed",
-      }),
+      body: JSON.stringify({ error: "Method not allowed" }),
     };
   }
 
-  /* --------------------
-   * POST : チャット本体
-   * -------------------- */
   try {
     const body = JSON.parse(event.body || "{}");
     const message = body.message;
@@ -68,10 +37,21 @@ exports.handler = async (event) => {
       return {
         statusCode: 400,
         headers,
-        body: JSON.stringify({
-          error: "Message is required",
-        }),
+        body: JSON.stringify({ error: "Message is required" }),
       };
+    }
+
+    // 🔑 system prompt を「実行時」に読む
+    let systemPrompt = "";
+    try {
+      systemPrompt = fs.readFileSync(
+        path.join(__dirname, "system.txt"),
+        "utf8"
+      );
+    } catch (e) {
+      console.warn("system.txt not found, fallback to default prompt");
+      systemPrompt =
+        "You are a polite Japanese bicycle concierge helping customers choose bikes.";
     }
 
     const completion = await openai.chat.completions.create({
@@ -92,7 +72,6 @@ exports.handler = async (event) => {
     };
   } catch (err) {
     console.error("Chat Function Error:", err);
-
     return {
       statusCode: 500,
       headers,
