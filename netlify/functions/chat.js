@@ -50,4 +50,48 @@ try {
   );
 } catch (e) {
   systemPrompt =
-    "You are a
+    "You are a polite Japanese bicycle concierge helping customers choose bikes.";
+}
+
+// summary を system prompt に追記
+if (summary && Object.keys(summary).length > 0) {
+  systemPrompt += `
+
+User context (conversation summary):
+- purpose: ${summary.purpose || "unknown"}
+- experience: ${summary.experience || "unknown"}
+- height: ${summary.height || "unknown"}
+- preferences: ${(summary.preferences || []).join(", ")}
+
+Use this context to give more personalised advice.
+`;
+}
+
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      temperature: 0.4,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: message },
+      ],
+    });
+
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({
+        reply: completion.choices[0].message.content,
+      }),
+    };
+  } catch (err) {
+    console.error("Chat Function Error:", err);
+    return {
+      statusCode: 500,
+      headers,
+      body: JSON.stringify({
+        error: "AI error",
+      }),
+    };
+  }
+};

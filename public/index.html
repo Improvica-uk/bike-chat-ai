@@ -783,4 +783,95 @@ function handleKeyDown(event) {
       recommended.push(products["TOKYOBIKE CALIN"]);
     } else if (isFemale) {
       recommended.push(products["TOKYOBIKE BISOU"]);
+      recommended.push(products["TOKYOBIKE CALIN"]);
+    } else if (height) {
+      // 身長に基づくレコメンド
+      if (height < 160) {
+        recommended.push(products["TOKYOBIKE BISOU"]);
+        recommended.push(products["TOKYOBIKE CALIN"]);
+      } else if (height < 175) {
+        recommended.push(products["TOKYOBIKE 26"]);
+        recommended.push(products["TOKYOBIKE MONO"]);
+      } else {
+        recommended.push(products["TOKYOBIKE 26"]);
+        recommended.push(products["TOKYOBIKE SPORT 9s"]);
+      }
+    }
+    
+    // Reply内にモデル名が含まれている場合
+    for (const [key, product] of Object.entries(products)) {
+      if (replyLower.includes(key.toLowerCase()) && !recommended.includes(product)) {
+        recommended.push(product);
+      }
+    }
+    
+    return recommended.slice(0, 3); // 最大3つまで
+  }
+
+ async function send() {
+  const text = inputField.value.trim();
+  if (!text) return;
+
+  quickActions.style.display = 'none';
+
+  addMessage(text, 'user');
+  saveChatLog('user', text);
+  updateChatSummary();
+
+  inputField.value = '';
+  inputField.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  showTyping();
+
+  // ★★★ ここで summary を取得 ★★★
+  const summary = JSON.parse(
+    sessionStorage.getItem(CHAT_SUMMARY_KEY) || '{}'
+  );
+
+  try {
+    const res = await fetch('/.netlify/functions/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        summary 
+      })
+    });
+
+
+      const data = await res.json();
+      hideTyping();
       
+      // Extract products to recommend
+      const recommendedProducts = extractRecommendedProducts(text, data.reply);
+      
+      addMessage(data.reply, 'ai', recommendedProducts);
+      saveChatLog('ai', data.reply);
+      updateChatSummary();
+    } catch (err) {
+      console.error('Chat error:', err);
+      hideTyping();
+      addMessage('申し訳ございません。接続に問題が発生しました。しばらくしてからもう一度お試しください。', 'ai');
+    }
+    
+    sendBtn.disabled = false;
+    inputField.focus();
+  }
+
+  // Initial focus
+  window.addEventListener('DOMContentLoaded', () => {
+  restoreChatLog();
+  inputField.focus();
+});
+
+// ===== expose functions for inline handlers =====
+window.sendQuickMessage = sendQuickMessage;
+window.send = send;
+window.handleKeyDown = handleKeyDown;
+window.autoResize = autoResize;
+
+</script>
+
+</body>
+</html>
