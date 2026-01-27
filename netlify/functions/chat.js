@@ -31,7 +31,7 @@ exports.handler = async (event) => {
 
   try {
     const body = JSON.parse(event.body || "{}");
-    const message = body.message;
+const { message, summary } = body;
 
     if (!message) {
       return {
@@ -41,43 +41,13 @@ exports.handler = async (event) => {
       };
     }
 
-    // 🔑 system prompt を「実行時」に読む
+    // system prompt を「実行時」に読む
     let systemPrompt = "";
-    try {
-      systemPrompt = fs.readFileSync(
-        path.join(__dirname, "system.txt"),
-        "utf8"
-      );
-    } catch (e) {
-      console.warn("system.txt not found, fallback to default prompt");
-      systemPrompt =
-        "You are a polite Japanese bicycle concierge helping customers choose bikes.";
-    }
-
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      temperature: 0.4,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: message },
-      ],
-    });
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({
-        reply: completion.choices[0].message.content,
-      }),
-    };
-  } catch (err) {
-    console.error("Chat Function Error:", err);
-    return {
-      statusCode: 500,
-      headers,
-      body: JSON.stringify({
-        error: "AI error",
-      }),
-    };
-  }
-};
+try {
+  systemPrompt = fs.readFileSync(
+    path.join(__dirname, "system.txt"),
+    "utf8"
+  );
+} catch (e) {
+  systemPrompt =
+    "You are a

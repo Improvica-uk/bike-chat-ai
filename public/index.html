@@ -571,12 +571,61 @@ function escapeHtml(str) {
 
 // ===== Session Storage =====
 const CHAT_SESSION_KEY = 'tokyobike_chat_log';
+const CHAT_SUMMARY_KEY = 'tokyobike_chat_summary';
+
 
 function saveChatLog(role, text) {
   const logs = JSON.parse(sessionStorage.getItem(CHAT_SESSION_KEY) || '[]');
   logs.push({ role, text });
   sessionStorage.setItem(CHAT_SESSION_KEY, JSON.stringify(logs));
 }
+
+function summarizeChat(logs) {
+  const summary = {
+    purpose: null,
+    height: null,
+    experience: null,
+    preferences: []
+  };
+
+  logs.forEach(log => {
+    if (log.role !== 'user') return;
+
+    const text = log.text;
+
+    if (text.includes('通勤')) summary.purpose = 'commute';
+    if (text.includes('初めて') || text.includes('初心者')) {
+      summary.experience = 'beginner';
+    }
+
+    const heightMatch = text.match(/(\d{3})cm/);
+    if (heightMatch) summary.height = Number(heightMatch[1]);
+
+    if (text.includes('シンプル')) if (!summary.preferences.includes('simple')) {
+  summary.preferences.push('simple');
+}
+
+    if (text.includes('街乗り')) summary.preferences.push('city');
+  });
+
+  return summary;
+}
+
+
+function updateChatSummary() {
+  const logs = JSON.parse(
+    sessionStorage.getItem(CHAT_SESSION_KEY) || '[]'
+  );
+
+  const summary = summarizeChat(logs);
+
+  sessionStorage.setItem(
+    CHAT_SUMMARY_KEY,
+    JSON.stringify(summary)
+  );
+}
+
+
 
 function restoreChatLog() {
   const logs = JSON.parse(sessionStorage.getItem(CHAT_SESSION_KEY) || '[]');
@@ -586,11 +635,18 @@ function restoreChatLog() {
   quickActions.style.display = 'none';
 
   logs.forEach(log => {
-    addMessage(log.text, log.role);
+    addMessage(log.text, log.role, log.products || []);
   });
 
   chatArea.scrollTop = chatArea.scrollHeight;
 }
+
+
+
+
+
+
+
   
 
   // Auto resize textarea
@@ -727,79 +783,4 @@ function handleKeyDown(event) {
       recommended.push(products["TOKYOBIKE CALIN"]);
     } else if (isFemale) {
       recommended.push(products["TOKYOBIKE BISOU"]);
-      recommended.push(products["TOKYOBIKE CALIN"]);
-    } else if (height) {
-      // 身長に基づくレコメンド
-      if (height < 160) {
-        recommended.push(products["TOKYOBIKE BISOU"]);
-        recommended.push(products["TOKYOBIKE CALIN"]);
-      } else if (height < 175) {
-        recommended.push(products["TOKYOBIKE 26"]);
-        recommended.push(products["TOKYOBIKE MONO"]);
-      } else {
-        recommended.push(products["TOKYOBIKE 26"]);
-        recommended.push(products["TOKYOBIKE SPORT 9s"]);
-      }
-    }
-    
-    // Reply内にモデル名が含まれている場合
-    for (const [key, product] of Object.entries(products)) {
-      if (replyLower.includes(key.toLowerCase()) && !recommended.includes(product)) {
-        recommended.push(product);
-      }
-    }
-    
-    return recommended.slice(0, 3); // 最大3つまで
-  }
-
-  // Send message
-  async function send() {
-    const text = inputField.value.trim();
-    if (!text) return;
-
-    // Hide quick actions after first message
-    quickActions.style.display = 'none';
-
-    addMessage(text, 'user');
-    saveChatLog('user', text);
-    inputField.value = '';
-    inputField.style.height = 'auto';
-    sendBtn.disabled = true;
-    
-    showTyping();
-
-    try {
-      const res = await fetch('/.netlify/functions/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text })
-      });
-
-      const data = await res.json();
-      hideTyping();
       
-      // Extract products to recommend
-      const recommendedProducts = extractRecommendedProducts(text, data.reply);
-      
-      addMessage(data.reply, 'ai', recommendedProducts);
-      saveChatLog('ai', data.reply);
-    } catch (err) {
-      console.error('Chat error:', err);
-      hideTyping();
-      addMessage('申し訳ございません。接続に問題が発生しました。しばらくしてからもう一度お試しください。', 'ai');
-    }
-    
-    sendBtn.disabled = false;
-    inputField.focus();
-  }
-
-  // Initial focus
-  window.addEventListener('DOMContentLoaded', () => {
-  restoreChatLog();
-  inputField.focus();
-});
-
-</script>
-
-</body>
-</html>
