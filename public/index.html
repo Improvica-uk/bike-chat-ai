@@ -552,11 +552,46 @@
     }
   };
 
-  // DOM Elements
-  const chatArea = document.getElementById('chatArea');
-  const inputField = document.getElementById('inputField');
-  const sendBtn = document.getElementById('sendBtn');
-  const quickActions = document.getElementById('quickActions');
+// ===== DOM Elements =====
+const chatArea = document.getElementById('chatArea');
+const inputField = document.getElementById('inputField');
+const sendBtn = document.getElementById('sendBtn');
+const quickActions = document.getElementById('quickActions');
+
+// ===== XSS Protection =====
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+
+// ===== Session Storage =====
+const CHAT_SESSION_KEY = 'tokyobike_chat_log';
+
+function saveChatLog(role, text) {
+  const logs = JSON.parse(sessionStorage.getItem(CHAT_SESSION_KEY) || '[]');
+  logs.push({ role, text });
+  sessionStorage.setItem(CHAT_SESSION_KEY, JSON.stringify(logs));
+}
+
+function restoreChatLog() {
+  const logs = JSON.parse(sessionStorage.getItem(CHAT_SESSION_KEY) || '[]');
+  if (!logs.length) return;
+
+  chatArea.innerHTML = '';
+  quickActions.style.display = 'none';
+
+  logs.forEach(log => {
+    addMessage(log.text, log.role);
+  });
+
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+  
 
   // Auto resize textarea
   function autoResize(textarea) {
@@ -566,7 +601,7 @@
 
   // Handle Enter key
 function handleKeyDown(event) {
-  // ✅ 日本語変換中（IME）は何もしない
+  // 日本語変換中（IME）は何もしない
   if (event.isComposing) return;
 
   if (event.key === 'Enter' && !event.shiftKey) {
@@ -618,7 +653,9 @@ function handleKeyDown(event) {
     messageDiv.innerHTML = `
       <div class="message-avatar">${avatar}</div>
       <div class="message-content">
-        <div class="message-bubble">${text.replace(/\n/g, '<br>')}</div>
+        <div class="message-bubble">
+  ${escapeHtml(text).replace(/\n/g, '<br>')}
+</div>
         ${productCardsHTML}
       </div>
     `;
@@ -724,6 +761,7 @@ function handleKeyDown(event) {
     quickActions.style.display = 'none';
 
     addMessage(text, 'user');
+    saveChatLog('user', text);
     inputField.value = '';
     inputField.style.height = 'auto';
     sendBtn.disabled = true;
@@ -744,7 +782,9 @@ function handleKeyDown(event) {
       const recommendedProducts = extractRecommendedProducts(text, data.reply);
       
       addMessage(data.reply, 'ai', recommendedProducts);
+      saveChatLog('ai', data.reply);
     } catch (err) {
+      console.error('Chat error:', err);
       hideTyping();
       addMessage('申し訳ございません。接続に問題が発生しました。しばらくしてからもう一度お試しください。', 'ai');
     }
@@ -754,7 +794,11 @@ function handleKeyDown(event) {
   }
 
   // Initial focus
+  window.addEventListener('DOMContentLoaded', () => {
+  restoreChatLog();
   inputField.focus();
+});
+
 </script>
 
 </body>
